@@ -54,7 +54,7 @@ jobs:
           org.gradle.jvmargs=-Xmx2048m
           EOF
 
-      - name: Install Gradle & Generate Wrapper
+      - name: Install Gradle and Generate Wrapper
         run: |
           wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp/gradle-dist
