@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>Retro Typewriter Notes</title>
+  <style>
+    :root {
+      --vv-height: 100dvh;
+      --vv-offset-top: 0px;
+      --bg-outer: #0d0c0e;
+      --paper-bg: #ecd3df;
+      --paper-speck: rgba(95, 62, 78, 0.14);
+      --paper-shadow: rgba(0, 0, 0, 0.55);
+      --ink-color: #2c2227;
+      --ink-dim: rgba(44, 34, 39, 0.42);
+      --rail-grad: linear-gradient(180deg, #4b4752 0%, #1c1a20 55%, #37333d 100%);
+      --carriage-bg: linear-gradient(180deg, #f7e6ee 0%, #dfc0cf 100%);
+      --carriage-border: rgba(255, 255, 255, 0.65);
+      --carriage-shadow: 0 8px 18px rgba(24, 15, 20, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+      --needle-grad: linear-gradient(90deg, #5e5a66, #d4cfd9, #4a4652);
+      --toolbar-bg: rgba(255, 245, 250, 0.78);
+      --toolbar-border: rgba(44, 34, 39, 0.1);
+      --icon-color: #3b2e34;
+      --header-text: #d9cfd4;
+      --torch-opacity: 0;
+    }
+
+    body[data-paper="cream"] {
+      --paper-bg: #efe7d6;
+      --paper-speck: rgba(110, 92, 62, 0.14);
+      --ink-color: #2b261e;
+      --ink-dim: rgba(43, 38, 30, 0.4);
+      --carriage-bg: linear-gradient(180deg, #faf5ea 0%, #dfd4be 100%);
+      --toolbar-bg: rgba(252, 248, 238, 0.82);
+    }
+
+    body[data-paper="mint"] {
+      --paper-bg: #d7e7e0;
+      --paper-speck: rgba(54, 88, 76, 0.14);
+      --ink-color: #1f2e29;
+      --ink-dim: rgba(31, 46, 41, 0.4);
+      --carriage-bg: linear-gradient(180deg, #eef7f3 0%, #c4dad1 100%);
+      --toolbar-bg: rgba(240, 250, 246, 0.82);
+    }
+
+    body.dark-mode {
+      --bg-outer: #070709;
+      --paper-bg: #151419;
+      --paper-speck: rgba(255, 255, 255, 0.04);
+      --paper-shadow: rgba(0, 0, 0, 0.9);
+      --ink-color: #f3ead8;
+      --ink-dim: rgba(243, 234, 216, 0.32);
+      --rail-grad: linear-gradient(180deg, #2d2b35 0%, #0e0d12 58%, #23212a 100%);
+      --carriage-bg: linear-gradient(180deg, #322f3b 0%, #1c1a22 100%);
+      --carriage-border: rgba(255, 226, 175, 0.22);
+      --carriage-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 235, 195, 0.18);
+      --needle-grad: linear-gradient(90deg, #756b5c, #ffe6b3, #6e6354);
+      --toolbar-bg: rgba(28, 27, 34, 0.86);
+      --toolbar-border: rgba(255, 235, 195, 0.12);
+      --icon-color: #e6dcc8;
+      --header-text: #b8b2a6;
+      --torch-opacity: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-outer);
+      font-family: "Courier New", Courier, "Lucida Sans Typewriter", monospace;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app-shell {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: var(--vv-offset-top);
+      height: var(--vv-height);
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-outer);
+      transition: background 0.35s ease;
+    }
+
+    /* Top Header */
+    .top-bar {
+      flex: 0 0 auto;
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--header-text);
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      z-index: 20;
+    }
+
+    body.keyboard-open .top-bar {
+      height: 38px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .char-counter {
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* Main Paper Sheet */
+    .paper-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      margin: 4px 10px 10px;
+      background-color: var(--paper-bg);
+      background-image:
+        radial-gradient(var(--paper-speck) 1px, transparent 1px),
+        radial-gradient(var(--paper-speck) 1px, transparent 1px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+      border-radius: 36px;
+      box-shadow: 0 18px 42px var(--paper-shadow), inset 0 0 40px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.35s ease, border-radius 0.25s ease, margin 0.25s ease;
+    }
+
+    body.keyboard-open .paper-stage {
+      margin: 2px 6px 6px;
+      border-radius: 22px;
+    }
+
+    /* Platen Viewport (Typed Paper Area) */
+    .platen-viewport {
+      position: relative;
+      flex: 1 1 56%;
+      min-height: 90px;
+      overflow: hidden;
+      padding: 20px 24px 12px;
+      cursor: text;
+    }
+
+    body.keyboard-open .platen-viewport {
+      padding: 10px 18px 6px;
+    }
+
+    .paper-roll {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.keyboard-open .paper-roll {
+      left: 18px;
+      right: 18px;
+      bottom: 8px;
+    }
+
+    .typed-line {
+      min-height: 28px;
+      line-height: 28px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-color);
+      white-space: pre;
+      letter-spacing: 0.4px;
+      text-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.15);
+      transition: color 0.35s ease;
+    }
+
+    .typed-line.history {
+      opacity: 0.78;
+    }
+
+    .typed-line.active-line {
+      position: relative;
+    }
+
+    .placeholder-hint {
+      color: var(--ink-dim);
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    /* Typewriter Mechanical Rail & Needle Assembly */
+    .mechanism-zone {
+      position: relative;
+      flex: 0 0 64px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      z-index: 10;
+    }
+
+    body.keyboard-open .mechanism-zone {
+      flex: 0 0 50px;
+    }
+
+    /* Horizontal Cylindrical Ribbon Rail */
+    .ribbon-rail {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      background: var(--rail-grad);
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .rail-cap {
+      position: absolute;
+      top: -3px;
+      width: 16px;
+      height: 18px;
+      background: linear-gradient(180deg, #3c3844 0%, #141218 60%, #2d2a33 100%);
+      border-radius: 3px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .rail-cap.left { left: 0; }
+    .rail-cap.right { right: 0; }
+
+    /* Sliding Carriage + Needle */
+    .carriage-assembly {
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      transform: translate3d(0px, -50%, 0);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    /* Dark Mode Volumetric Torchlight Cone from Needle */
+    .torch-beam {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      width: 190px;
+      height: 170px;
+      transform: translateX(-50%);
+      background: radial-gradient(
+        ellipse 52% 85% at 50% 96%,
+        rgba(255, 224, 155, 0.42) 0%,
+        rgba(255, 200, 110, 0.16) 42%,
+        rgba(255, 185, 90, 0.04) 72%,
+        transparent 100%
+      );
+      clip-path: polygon(44% 100%, 56% 100%, 96% 0%, 4% 0%);
+      opacity: var(--torch-opacity);
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      filter: blur(2px);
+      z-index: 1;
+    }
+
+    .ribbon-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 150px;
+      height: 26px;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(ellipse at center, rgba(255, 218, 140, 0.55) 0%, transparent 72%);
+      opacity: var(--torch-opacity);
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Vertical Striking Typewriter Needle */
+    .needle-arm {
+      position: absolute;
+      bottom: 13px;
+      left: 50%;
+      width: 5px;
+      height: 22px;
+      margin-left: -2.5px;
+      background: var(--needle-grad);
+      border-radius: 2px 2px 0 0;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+      transform-origin: bottom center;
+      transform: translateY(0) scaleY(1);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
+    }
+
+    .needle-tip {
+      position: absolute;
+      top: -4px;
+      left: -3.5px;
+      width: 12px;
+      height: 4px;
+      background: #4e4a57;
+      border-radius: 2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    body.dark-mode .needle-tip {
+      background: #ffe7b8;
+      box-shadow: 0 0 10px 2px rgba(255, 224, 150, 0.9);
+    }
+
+    .carriage-assembly.striking .needle-arm {
+      transform: translateY(-7px) scaleY(1.16);
+    }
+
+    /* Rounded Pill Carriage Body */
+    .carriage-pill {
+      position: relative;
+      width: 58px;
+      height: 28px;
+      margin-left: -29px;
+      border-radius: 14px;
+      background: var(--carriage-bg);
+      border: 1px solid var(--carriage-border);
+      box-shadow: var(--carriage-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      z-index: 4;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .pill-dot {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: var(--ink-color);
+      opacity: 0.65;
+    }
+
+    /* Lower Paper Zone & Floating Accessory Bar */
+    .lower-deck {
+      flex: 0 1 34%;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 8px 14px 14px;
+      cursor: text;
+    }
+
+    body.keyboard-open .lower-deck {
+      flex: 0 0 auto;
+      padding: 4px 10px 8px;
+    }
+
+    .accessory-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 16px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--icon-color);
+      width: 34px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .tool-btn:active {
+      background: rgba(128, 128, 128, 0.16);
+      transform: scale(0.94);
+    }
+
+    /* Hidden Mobile Input Trigger */
+    #hiddenInput {
+      position: fixed;
+      top: 50%;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      border: none;
+      outline: none;
+      font-size: 16px; /* Prevents iOS auto-zoom */
+    }
+
+    /* Hidden Canvas Measure Helper */
+    #measureSpan {
+      position: absolute;
+      visibility: hidden;
+      white-space: pre;
+      font-family: "Courier New", Courier, "Lucida Sans Typewriter", monospace;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(25, 24, 30, 0.92);
+      color: #f6efe2;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <button class="icon-btn" id="newNoteBtn" title="New Sheet" aria-label="New Sheet">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+
+      <div class="top-right">
+        <span class="char-counter" id="charCounter">0 / 3,000</span>
+        <button class="icon-btn" id="shareBtn" title="Copy Note" aria-label="Copy Note">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+            <polyline points="16 6 12 2 8 6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Paper Sheet -->
+    <main class="paper-stage" id="paperStage">
+      <!-- Platen Roll Area -->
+      <div class="platen-viewport" id="platenViewport">
+        <div class="paper-roll" id="paperRoll"></div>
+      </div>
+
+      <!-- Typewriter Ribbon & Needle Rail -->
+      <div class="mechanism-zone" id="mechanismZone">
+        <div class="ribbon-rail">
+          <div class="rail-cap left"></div>
+          <div class="rail-cap right"></div>
+        </div>
+
+        <div class="carriage-assembly" id="carriageAssembly">
+          <div class="torch-beam"></div>
+          <div class="ribbon-glow"></div>
+          <div class="needle-arm">
+            <div class="needle-tip"></div>
+          </div>
+          <div class="carriage-pill">
+            <span class="pill-dot"></span>
+            <span class="pill-dot"></span>
+            <span class="pill-dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower Deck & Floating Toolbar -->
+      <div class="lower-deck" id="lowerDeck">
+        <div class="accessory-bar" id="accessoryBar">
+          <button class="tool-btn" id="returnBtn" title="Carriage Return">↵</button>
+          <button class="tool-btn" id="tintBtn" title="Switch Paper Tint" aria-label="Switch Paper Tint">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+          <button class="tool-btn" id="soundBtn" title="Toggle Sound" aria-label="Toggle Sound">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </button>
+          <button class="tool-btn" id="backspaceBtn" title="Backspace" aria-label="Backspace">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+              <line x1="18" y1="9" x2="12" y2="15"></line>
+              <line x1="12" y1="9" x2="18" y2="15"></line>
+            </svg>
+          </button>
+          <button class="tool-btn" id="themeBtn" title="Toggle Dark Torch Mode" aria-label="Toggle Theme">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <textarea id="hiddenInput" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="3000"></textarea>
+  <span id="measureSpan"></span>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const MAX_CHARS = 3000;
+      const STORAGE_KEY = "retro_typewriter_note_v2";
+      const THEME_KEY = "retro_typewriter_theme_v2";
+      const TINT_KEY = "retro_typewriter_tint_v2";
+
+      const hiddenInput = document.getElementById("hiddenInput");
+      const paperRoll = document.getElementById("paperRoll");
+      const carriageAssembly = document.getElementById("carriageAssembly");
+      const platenViewport = document.getElementById("platenViewport");
+      const lowerDeck = document.getElementById("lowerDeck");
+      const charCounter = document.getElementById("charCounter");
+      const measureSpan = document.getElementById("measureSpan");
+      const toast = document.getElementById("toast");
+
+      const tints = ["rose", "cream", "mint"];
+      let tintIndex = 0;
+      let soundEnabled = true;
+      let audioCtx = null;
+      let strikeTimer = null;
+      let baseHeight = window.innerHeight || document.documentElement.clientHeight || 640;
+
+      // Safe Viewport & Mobile Keyboard Height Sync
+      function syncViewport() {
+        const vv = window.visualViewport;
+        const currentHeight = (vv && vv.height > 120) ? vv.height : (window.innerHeight || document.documentElement.clientHeight);
+        const offsetTop = (vv && vv.offsetTop >= 0) ? vv.offsetTop : 0;
+
+        if (currentHeight > baseHeight) {
+          baseHeight = currentHeight;
+        }
+
+        document.documentElement.style.setProperty("--vv-height", currentHeight + "px");
+        document.documentElement.style.setProperty("--vv-offset-top", offsetTop + "px");
+
+        const isKeyboardOpen = (baseHeight - currentHeight) > 130;
+        document.body.classList.toggle("keyboard-open", isKeyboardOpen);
+
+        requestAnimationFrame(updateCarriagePosition);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncViewport);
+        window.visualViewport.addEventListener("scroll", syncViewport);
+      }
+      window.addEventListener("resize", syncViewport);
+
+      // Synthesized Typewriter Mechanical Sound
+      function playKeySound(isReturn) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          if (isReturn) {
+            // Carriage return bell ding
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(1320, now);
+            osc.frequency.exponentialRampToValueAtTime(1290, now + 0.35);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.43);
+          } else {
+            // Crisp mechanical key strike
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(240 + Math.random() * 55, now);
+            osc.frequency.exponentialRampToValueAtTime(68, now + 0.045);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.055);
+          }
+        } catch (e) {}
+      }
+
+      // Smooth Needle Strike Animation
+      function triggerNeedleStrike() {
+        carriageAssembly.classList.remove("striking");
+        void carriageAssembly.offsetWidth;
+        carriageAssembly.classList.add("striking");
+        clearTimeout(strikeTimer);
+        strikeTimer = setTimeout(() => {
+          carriageAssembly.classList.remove("striking");
+        }, 145);
+      }
+
+      // Wrap lines cleanly to paper width
+      function getWrappedLines(text) {
+        const usableWidth = Math.max(160, platenViewport.clientWidth - 48);
+        const rawLines = text.split("\n");
+        const wrapped = [];
+
+        rawLines.forEach((rawLine) => {
+          if (rawLine.length === 0) {
+            wrapped.push("");
+            return;
+          }
+          let current = "";
+          for (let i = 0; i < rawLine.length; i++) {
+            const testStr = current + rawLine[i];
+            measureSpan.textContent = testStr;
+            if (measureSpan.offsetWidth > usableWidth && current.length > 0) {
+              wrapped.push(current);
+              current = rawLine[i];
+            } else {
+              current = testStr;
+            }
+          }
+          wrapped.push(current);
+        });
+
+        return wrapped.length ? wrapped : [""];
+      }
+
+      // Position Carriage Needle Smoothly Along Ribbon
+      function updateCarriagePosition(activeText) {
+        const lines = typeof activeText === "string" ? [activeText] : getWrappedLines(hiddenInput.value);
+        const currentLine = lines[lines.length - 1] || "";
+        measureSpan.textContent = currentLine;
+
+        const padLeft = document.body.classList.contains("keyboard-open") ? 18 : 24;
+        const maxTravel = Math.max(40, platenViewport.clientWidth - (padLeft * 2));
+        const targetX = Math.min(maxTravel, measureSpan.offsetWidth);
+
+        carriageAssembly.style.left = padLeft + "px";
+        carriageAssembly.style.transform = `translate3d(${targetX}px, -50%, 0)`;
+      }
+
+      // Render Paper Lines
+      function renderPaper(animateStrike, isReturn) {
+        const val = hiddenInput.value;
+        charCounter.textContent = `${val.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()}`;
+
+        const lines = getWrappedLines(val);
+        paperRoll.innerHTML = "";
+
+        lines.forEach((lineText, idx) => {
+          const div = document.createElement("div");
+          const isLast = idx === lines.length - 1;
+          div.className = "typed-line " + (isLast ? "active-line" : "history");
+
+          if (val.length === 0 && isLast) {
+            const span = document.createElement("span");
+            span.className = "placeholder-hint";
+            span.textContent = "Tap anywhere to type...";
+            div.appendChild(span);
+          } else {
+            div.textContent = lineText || "\u00A0";
+          }
+          paperRoll.appendChild(div);
+        });
+
+        const activeLineText = lines[lines.length - 1] || "";
+        updateCarriagePosition(activeLineText);
+
+        if (animateStrike) {
+          triggerNeedleStrike();
+          playKeySound(isReturn);
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY, val);
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function focusKeyboard() {
+        hiddenInput.focus({ preventScroll: true });
+        const len = hiddenInput.value.length;
+        hiddenInput.setSelectionRange(len, len);
+      }
+
+      // Input Events
+      let prevLen = 0;
+      hiddenInput.addEventListener("input", () => {
+        const val = hiddenInput.value;
+        const isReturn = val.endsWith("\n") && val.length > prevLen;
+        prevLen = val.length;
+        renderPaper(true, isReturn);
+      });
+
+      // Keep Keyboard Open When Tapping Paper or Toolbar
+      platenViewport.addEventListener("click", focusKeyboard);
+      lowerDeck.addEventListener("click", (e) => {
+        if (e.target === lowerDeck) focusKeyboard();
+      });
+
+      function bindToolbarButton(id, handler) {
+        const btn = document.getElementById(id);
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          handler();
+          focusKeyboard();
+        });
+      }
+
+      bindToolbarButton("returnBtn", () => {
+        if (hiddenInput.value.length < MAX_CHARS) {
+          hiddenInput.value += "\n";
+          prevLen = hiddenInput.value.length;
+          renderPaper(true, true);
+        }
+      });
+
+      bindToolbarButton("backspaceBtn", () => {
+        if (hiddenInput.value.length > 0) {
+          hiddenInput.value = hiddenInput.value.slice(0, -1);
+          prevLen = hiddenInput.value.length;
+          renderPaper(true, false);
+        }
+      });
+
+      bindToolbarButton("themeBtn", () => {
+        const isDark = document.body.classList.toggle("dark-mode");
+        try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
+        showToast(isDark ? "Dark Torchlight Mode" : "Daylight Paper Mode");
+      });
+
+      bindToolbarButton("tintBtn", () => {
+        tintIndex = (tintIndex + 1) % tints.length;
+        const tint = tints[tintIndex];
+        document.body.setAttribute("data-paper", tint);
+        try { localStorage.setItem(TINT_KEY, tint); } catch (e) {}
+        showToast("Paper: " + tint.charAt(0).toUpperCase() + tint.slice(1));
+      });
+
+      bindToolbarButton("soundBtn", () => {
+        soundEnabled = !soundEnabled;
+        showToast(soundEnabled ? "Typewriter Sound ON" : "Typewriter Sound OFF");
+      });
+
+      document.getElementById("newNoteBtn").addEventListener("click", () => {
+        if (hiddenInput.value.length > 0) {
+          hiddenInput.value = "";
+          prevLen = 0;
+          renderPaper(true, true);
+          showToast("Fresh Paper Sheet");
+        }
+        focusKeyboard();
+      });
+
+      document.getElementById("shareBtn").addEventListener("click", async () => {
+        const text = hiddenInput.value.trim();
+        if (!text) {
+          showToast("Sheet is empty");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("Copied note to clipboard");
+        } catch (e) {
+          showToast("Ready to copy");
+        }
+      });
+
+      // Restore Saved State on Boot
+      try {
+        const savedNote = localStorage.getItem(STORAGE_KEY);
+        if (savedNote) {
+          hiddenInput.value = savedNote;
+          prevLen = savedNote.length;
+        }
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === "dark") document.body.classList.add("dark-mode");
+
+        const savedTint = localStorage.getItem(TINT_KEY);
+        if (savedTint && tints.includes(savedTint)) {
+          tintIndex = tints.indexOf(savedTint);
+          document.body.setAttribute("data-paper", savedTint);
+        }
+      } catch (e) {}
+
+      syncViewport();
+      renderPaper(false, false);
+    })();
+  </script>
+</body>
+</html>
